@@ -1,0 +1,91 @@
+
+services:
+
+  web_api:
+    image: web_api:latest
+    container_name: web_api
+    build: ./web_api
+    ports:
+     - "8000:8000"
+    env_file:
+     - .env
+    depends_on:
+     - database
+    volumes:
+      - ./web_api/:/web_api/
+      - ./database/data:/data
+    networks:
+     - main
+    restart: unless-stopped
+
+
+  database:
+    container_name: database
+    build: ./database
+    ports:
+     - "5432:5432"
+    env_file:
+     - .env
+    restart: unless-stopped
+    volumes:
+      # - ./database/setup.sh:/docker-entrypoint-initdb.d/setup.sh
+      - ./database/data:/data
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - main
+
+  geoserver:
+    image: registry.sedrehgroup.ir/geoserver:2.24.2
+    container_name: geoserver
+    ports:
+      - "8080:8080"
+    restart: always
+    env_file:
+      - .env
+    volumes:
+      - geoserver_sedreh:/opt/geoserver/data_dir
+      - geoserver_footprints_sedreh:/opt/footprints_dir
+      - geoserver_gwc_sedreh:/opt/geoserver/data_dir/gwc
+      - geoserver_letsencrypt_sedreh:/etc/letsencrypt
+      - geoserver_fonts_sedreh:/opt/fonts
+    networks:
+      - main
+    depends_on:
+      - database
+
+  # geoserver-setup:
+  #   image: curlimages/curl:latest
+  #   volumes:
+  #     - ./geoserver-init.sh:/geoserver-init.sh
+  #   entrypoint: ["/bin/sh", "/geoserver-init.sh"]
+  #   depends_on:
+  #     - geoserver
+
+  # geonetwork:
+  #   image: geonetwork:3.12.9
+  #   container_name: geonetwork
+  #   ports:
+  #     - "8081:8080"
+  #   depends_on:
+  #     - database
+  #   environment:
+  #     - JAVA_OPTS=-Xms512m -Xmx2g
+  #   volumes:
+  #     - geonetwork_data:/var/lib/geonetwork/data
+
+
+networks:
+  main:
+    driver: bridge
+
+volumes:
+  geoserver_sedreh:
+  geoserver_footprints_sedreh:
+  geoserver_gwc_sedreh:
+  geoserver_letsencrypt_sedreh:
+  geoserver_fonts_sedreh:
+  db_data:
+  geonetwork_data:
+
+
+
