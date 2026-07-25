@@ -16,6 +16,12 @@ class Valuation(models.Model):
 class AdministrativeSource(models.Model):
     type = models.CharField(max_length=100)
     status = models.CharField(max_length=50, null=True, blank=True)
+    document_ref = models.CharField(max_length=100, null=True, blank=True)
+    right = models.ForeignKey(
+        'Right', 
+        on_delete=models.SET_NULL, 
+        null=True
+    )
 
     class Meta:
         db_table = 'administrative_source'
@@ -24,6 +30,7 @@ class AdministrativeSource(models.Model):
 class Parcel(models.Model):
     geom = models.PolygonField(srid=3857)
     land_use = models.CharField(max_length=50, null=True, blank=True)
+    requested_land_use = models.CharField(max_length=50, null=True, blank=True)
     zone = models.ForeignKey(
         Valuation, 
         on_delete=models.SET_NULL, 
@@ -52,13 +59,9 @@ class Right(models.Model):
         on_delete=models.CASCADE
     )
     right_type = models.IntegerField(choices=RightType.choices, null=True, blank=True)
-    document_ref = models.CharField(max_length=100, null=True, blank=True)
     registration_date = models.DateField(null=True, blank=True)
-    source = models.ForeignKey(
-        AdministrativeSource, 
-        on_delete=models.SET_NULL, 
-        null=True    
-    )
+    is_active = models.BooleanField(default=True)
+    expire_date = models.DateField(null=True, blank=True)
 
     class Meta:
         db_table = 'right'

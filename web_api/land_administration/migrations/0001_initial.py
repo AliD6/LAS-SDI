@@ -16,28 +16,6 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='AdministrativeSource',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('type', models.CharField(max_length=100)),
-                ('status', models.CharField(blank=True, max_length=50, null=True)),
-            ],
-            options={
-                'db_table': 'administrative_source',
-            },
-        ),
-        migrations.CreateModel(
-            name='Parcel',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('geom', django.contrib.gis.db.models.fields.PolygonField(srid=3857)),
-                ('land_use', models.CharField(blank=True, max_length=50, null=True)),
-            ],
-            options={
-                'db_table': 'parcel',
-            },
-        ),
-        migrations.CreateModel(
             name='Valuation',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
@@ -50,23 +28,44 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
+            name='Parcel',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('geom', django.contrib.gis.db.models.fields.PolygonField(srid=3857)),
+                ('land_use', models.CharField(blank=True, max_length=50, null=True)),
+                ('requested_land_use', models.CharField(blank=True, max_length=50, null=True)),
+                ('zone', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to='land_administration.valuation')),
+            ],
+            options={
+                'db_table': 'parcel',
+            },
+        ),
+        migrations.CreateModel(
             name='Right',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('right_type', models.IntegerField(blank=True, choices=[(1, 'مالکیت'), (2, 'اجاره'), (3, 'وقف')], null=True)),
-                ('document_ref', models.CharField(blank=True, max_length=100, null=True)),
                 ('registration_date', models.DateField(blank=True, null=True)),
+                ('is_active', models.BooleanField(default=True)),
+                ('expire_date', models.DateField(blank=True, null=True)),
                 ('parcel', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='land_administration.parcel')),
-                ('source', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to='land_administration.administrativesource')),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],
             options={
                 'db_table': 'right',
             },
         ),
-        migrations.AddField(
-            model_name='parcel',
-            name='zone',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to='land_administration.valuation'),
+        migrations.CreateModel(
+            name='AdministrativeSource',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('type', models.CharField(max_length=100)),
+                ('status', models.CharField(blank=True, max_length=50, null=True)),
+                ('document_ref', models.CharField(blank=True, max_length=100, null=True)),
+                ('right', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to='land_administration.right')),
+            ],
+            options={
+                'db_table': 'administrative_source',
+            },
         ),
     ]

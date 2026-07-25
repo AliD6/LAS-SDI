@@ -28,7 +28,7 @@ def load_csv_data(apps, schema_editor):
                     first_name=row['first_name'],
                     last_name=row['last_name'],
                     address=row['Address'],
-                    is_legal=row['Party_Type']== '2'
+                    is_legal=row['Party_Type'] == '2'
                 )
             )
     User.objects.bulk_create(users_to_create)
@@ -38,18 +38,25 @@ def load_csv_data(apps, schema_editor):
     with open(right_csv, 'r', encoding='utf-8-sig') as file:
         reader = csv.DictReader(file)
         for row in reader:
+            expire_val = row.get('expire_date', '').strip()
+            expire_date = None if not expire_val or expire_val.lower() == 'none' else expire_val
+            
+            reg_val = row.get('registration_date', '').strip()
+            registration_date = None if not reg_val or reg_val.lower() == 'none' else reg_val
+
             rights_to_create.append(
                 Right(
-                    id=row['Right_ID'],
-                    user_id=row['Party_ID'],
-                    parcel_id=row['Parcel_ID'],
-                    right_type=row['Right_Type'],
-                    document_ref=row['Document_Ref'],
-                    registration_date=row['Registration_Date'],
-                    source_id=row['Source_ID']
+                    id=row['id'],
+                    user_id=row['user_id'],
+                    parcel_id=row['parcel_id'],
+                    right_type=row['right_type'] if row['right_type'] else None,
+                    registration_date=registration_date,
+                    is_active=row.get('is_active', 'True').strip().lower() == 'true',
+                    expire_date=expire_date
                 )
             )
     Right.objects.bulk_create(rights_to_create)
+
 
     adminstrative_source_csv = os.path.join(base_dir, 'AdministrativeSource.csv')
     adminstrative_sources_to_create = []
@@ -58,9 +65,11 @@ def load_csv_data(apps, schema_editor):
         for row in reader:
             adminstrative_sources_to_create.append(
                 AdministrativeSource(
-                    id=row['Source_ID'],
-                    type=row['Source_Type'],
-                    status=row['Status']
+                    id=row['id'],
+                    type=row['type'],
+                    status=row['status'],
+                    document_ref=row.get('document_ref'),
+                    right_id=row['right_id'] if row.get('right_id') else None
                 )
             )
     AdministrativeSource.objects.bulk_create(adminstrative_sources_to_create)
