@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.gis.geos import GEOSGeometry
+import datetime
 from .models import Parcel, Right, AdministrativeSource, Valuation
 from users.models import User
 
@@ -38,8 +39,8 @@ class RegisterParcelSerializer(serializers.Serializer):
     # Right fields
     user_id = serializers.IntegerField()
     right_type = serializers.ChoiceField(choices=Right.RightType.choices)
+    registration_date = serializers.DateField(required=False, default=datetime.date.today)
     document_ref = serializers.CharField(max_length=100, required=False, allow_blank=True)
-    registration_date = serializers.DateField(required=False, allow_null=True)
 
     def validate_geom(self, value):
         try:
@@ -64,7 +65,7 @@ class TransferOwnershipSerializer(serializers.Serializer):
     """
     new_user_id = serializers.IntegerField()
     document_ref = serializers.CharField(max_length=100, required=False, allow_blank=True)
-    registration_date = serializers.DateField(required=False, allow_null=True)
+    registration_date = serializers.DateField(required=False, default=datetime.date.today)
 
     def validate_new_user_id(self, value):
         if not User.objects.filter(pk=value).exists():
