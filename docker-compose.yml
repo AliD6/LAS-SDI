@@ -62,14 +62,6 @@ services:
     depends_on:
       - database
 
-  # geoserver-setup:
-  #   image: curlimages/curl:latest
-  #   volumes:
-  #     - ./geoserver-init.sh:/geoserver-init.sh
-  #   entrypoint: ["/bin/sh", "/geoserver-init.sh"]
-  #   depends_on:
-  #     - geoserver
-
   geonetwork:
     image: geonetwork:3.12.9
     container_name: geonetwork
