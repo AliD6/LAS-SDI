@@ -22,7 +22,7 @@ def load_csv_data(apps, schema_editor):
         for row in reader:
             users_to_create.append(
                 User(
-                    id=row['Party_ID'],
+                    # id=row['Party_ID'],
                     national_code=row['National_Code'],
                     username=row['National_Code'],
                     first_name=row['first_name'],
@@ -46,7 +46,7 @@ def load_csv_data(apps, schema_editor):
 
             rights_to_create.append(
                 Right(
-                    id=row['id'],
+                    # id=row['id'],
                     user_id=row['user_id'],
                     parcel_id=row['parcel_id'],
                     right_type=row['right_type'] if row['right_type'] else None,
@@ -65,7 +65,7 @@ def load_csv_data(apps, schema_editor):
         for row in reader:
             adminstrative_sources_to_create.append(
                 AdministrativeSource(
-                    id=row['id'],
+                    # id=row['id'],
                     type=row['type'],
                     status=row['status'],
                     document_ref=row.get('document_ref'),

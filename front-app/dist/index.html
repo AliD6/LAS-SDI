@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fa" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="https://openlayers.org/favicon.ico" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>سیستم مدیریت زمین (LAS)</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden; /* Prevent body scroll */
+    }
+    #app-container {
+      display: flex;
+      height: 100vh;
+    }
+    #sidebar {
+      width: 450px;
+      flex-shrink: 0;
+      background-color: #f8f9fa;
+      overflow-y: auto;
+      padding: 1rem;
+      transition: transform 0.3s ease-in-out, margin-left 0.3s ease-in-out;
+      transform: translateX(450px); /* Start off-screen (to the right) */
+      margin-left: -450px; /* Collapse the space it occupies */
+    }
+    #sidebar.visible {
+      transform: translateX(0);
+      margin-left: 0;
+    }
+    #map-container {
+      flex-grow: 1;
+      position: relative; /* Needed for ol-control positioning */
+      transition: width 0.5s ease-in-out; /* Animate width change */
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+    .custom-mouse-position {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(0, 60, 136, 0.6);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .card {
+        margin-bottom: 1.5rem;
+    }
+    /* New styles for metadata sidebar */
+    #metadata-sidebar {
+      position: fixed;
+      right: -450px; /* Start off-screen */
+      top: 0;
+      width: 450px;
+      height: 100%;
+      background-color: white;
+      box-shadow: -2px 0 5px rgba(0,0,0,0.1);
+      z-index: 1050;
+      transition: right 0.3s ease-in-out;
+      overflow-y: auto;
+      padding: 15px;
+    }
+    #metadata-sidebar.visible {
+      right: 0; /* Slide in */
+    }
+  </style>
+  <script type="module" crossorigin src="/assets/index-BbFGde5q.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-aDGV3s9-.css">
+</head>
+<body>
+  <div id="app-container">
+    <div id="map-container">
+      <!-- New Metadata Sidebar -->
+      <div id="metadata-sidebar" class="sidebar">
+          <div class="sidebar-content">
+              <h4 style="text-align: right;">فراداده (Metadata)</h4>
+              <form id="metadata-search-form" class="d-flex mb-3" dir="rtl">
+                  <input id="metadata-search-input" class="form-control me-2" type="search" placeholder="جستجو در فراداده..." aria-label="Search">
+                  <button class="btn btn-outline-success" type="submit">جستجو</button>
+              </form>
+              <div id="metadata-results-container" dir="rtl">
+                  <!-- Search results will be loaded here -->
+              </div>
+              <hr>
+              <div id="metadata-details-container" dir="rtl">
+                  <!-- Record details will be loaded here -->
+              </div>
+          </div>
+      </div>
+      <div id="map"></div>
+      <div id="mouse-position"></div>
+    </div>
+    <div id="sidebar">
+        <h4 class="text-center mb-4">عملیات سیستم مدیریت زمین</h4>
+
+        <!-- Parcel Details Section (Identify Results) -->
+        <div id="sidebar-parcel-details" class="card" style="display: none;">
+            <h5 class="card-header d-flex justify-content-between align-items-center">
+              <button id="toggle-parcel-details-btn" class="btn btn-sm btn-light">
+                <span class="maximize-icon">➖</span>
+                <span class="minimize-icon" style="display: none;">➕</span>
+              </button>
+              جزئیات قطعه
+            </h5>
+            <div class="card-body text-end" id="parcel-details-content">
+                <!-- Detailed information will be loaded here -->
+                <p><b>شناسه قطعه:</b> <span id="sidebar-parcel-id-full"></span></p>
+                <p><b>نوع کاربری</b> <span id="sidebar-parcel-landuse-full"></span></p>
+                <p><b>نوع کاربری درخواستی</b> <span id="sidebar-parcel-requested-landuse-full"></span></p>
+                <hr>
+                <div id="sidebar-parcel-other-details">
+                    <!-- Other nested details will be loaded here -->
+                </div>
+            </div>
+            <div class="card-body text-end" id="parcel-details-minimized" style="display: none;">
+                <p><b>شناسه:</b> <span id="sidebar-parcel-id-minimized"></span></p>
+            </div>
+        </div>
+
+        <!-- Approve Transfer Section -->
+        <div id="approve-transfer-card" class="card text-end" style="display: none;">
+            <h5 class="card-header">تایید انتقال مالکیت یا رسمی سازی</h5>
+            <div class="card-body">
+                <p><strong>مالک فعلی:</strong> <span id="current-owner-name"></span></p>
+                <p><strong>مالک جدید:</strong> <span id="new-owner-name"></span></p>
+                <hr>
+                <div class="d-flex justify-content-end gap-2">
+                    <button id="approve-transfer-btn" class="btn btn-success">تایید</button>
+                    <button id="reject-transfer-btn" class="btn btn-danger">رد</button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- 2. Transfer Ownership Form -->
+        <div id="transfer-ownership-card" class="card text-end" style="display: none;">
+            <h5 class="card-header">
+               انتقال مالکیت قطعه یا رسمی سازی سند
+            </h5>
+            <div class="card-body">
+                <form id="transferOwnershipForm">
+                    <input type="hidden" id="transferParcelIdHidden" name="parcel_id">
+                    <div class="mb-3 text-end">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="formalize-checkbox">
+                                <label class="form-check-label" for="formalize-checkbox" style="font-size: 0.8em; white-space: nowrap;">
+                                    رسمی سازی
+                                </label>
+                            </div>
+                            <label for="transferNewUserNationalCode" class="form-label">کد ملی کاربر جدید</label>
+                        </div>
+                        <input type="text" class="form-control" id="transferNewUserNationalCode" name="new_user_national_code" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="transferDocRef" class="form-label">مرجع سند</label>
+                        <input type="text" class="form-control" id="transferDocRef" name="document_ref" maxlength="100">
+                    </div>
+                    <button type="submit" class="btn btn-primary">انتقال مالکیت</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+  </div>
+
+  <div class="modal fade" id="landuse-change-modal" tabindex="-1" aria-labelledby="landuseChangeModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="landuseChangeModalLabel">درخواست تغییر کاربری</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="landuseChangeForm">
+            <input type="hidden" id="parcel-id-for-change" name="parcel_id">
+            <div class="mb-3">
+              <label for="new-land-use" class="form-label">کاربری جدید:</label>
+              <select class="form-select" id="new-land-use" name="new_land_use" required>
+                <option value="مسکونی">مسکونی</option>
+                <option value="تجاری">تجاری</option>
+                <option value="اداری">اداری</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">ارسال درخواست</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="modal fade" id="parcel-registration-modal" tabindex="-1" aria-labelledby="parcelRegistrationModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="parcelRegistrationModalLabel">ثبت قطعه جدید</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="newParcelForm">
+            <div class="mb-3">
+              <label for="land_use" class="form-label">نوع کاربری:</label>
+              <select class="form-select" id="land_use" name="land_use" required>
+                <option value="" disabled selected>یک گزینه را انتخاب کنید</option>
+                <option value="مسکونی">مسکونی</option>
+                <option value="تجاری">تجاری</option>
+                <option value="اداری">اداری</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">ثبت قطعه</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script> <!-- New import for sidebar logic -->
+</body>
+</html>

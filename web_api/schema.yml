@@ -1,0 +1,283 @@
+openapi: 3.0.3
+info:
+  title: LAS & SDI Project API
+  version: 1.0.0
+  description: مستندات API برای سیستم مدیریت زمین (LAS). این مستندات شامل فرآیندهای
+    ثبت قطعه، انتقال مالکیت و تغییر کاربری است.
+paths:
+  /api/parcels/{parcel_id}/approve-land-use-change/:
+    post:
+      operationId: parcels_approve_land_use_change_create
+      description: |-
+        API برای تایید درخواست تغییر کاربری.
+        مقدار `requested_land_use` را به `land_use` منتقل می‌کند.
+      parameters:
+      - in: path
+        name: parcel_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - parcels
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                description: Land use change approved successfully.
+                example:
+                  message: '...'
+                  parcel: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: No pending land use change request for this parcel.
+          description: ''
+  /api/parcels/{parcel_id}/request-land-use-change/:
+    post:
+      operationId: parcels_request_land_use_change_create
+      description: |-
+        API برای ثبت درخواست تغییر کاربری یک قطعه.
+        این درخواست در فیلد `requested_land_use` ذخیره می‌شود.
+      parameters:
+      - in: path
+        name: parcel_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - parcels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeLandUse'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangeLandUse'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangeLandUse'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                description: Land use change requested successfully.
+                example:
+                  message: '...'
+                  parcel: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Invalid input data.
+          description: ''
+  /api/parcels/{parcel_id}/transfer-ownership/:
+    post:
+      operationId: parcels_transfer_ownership_create
+      description: |-
+        API برای انتقال مالکیت یک قطعه از یک کاربر به کاربر دیگر.
+        این فرآیند شبیه به "انتقال مالکیت" در سناریوی پروژه است.
+      parameters:
+      - in: path
+        name: parcel_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - parcels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnership'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferOwnership'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferOwnership'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                description: Ownership transferred successfully.
+                example:
+                  message: '...'
+                  right: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Invalid input or multiple active rights found.
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                description: Parcel or current right not found.
+          description: ''
+  /api/parcels/register/:
+    post:
+      operationId: parcels_register_create
+      description: |-
+        API برای ثبت یک قطعه زمین جدید به همراه حق مالکیت اولیه.
+        این فرآیند شبیه به "ثبت قطعه جدید" در سناریوی پروژه است.
+      tags:
+      - parcels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterParcel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterParcel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterParcel'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                description: Parcel and initial right registered successfully.
+                example:
+                  message: '...'
+                  parcel: {}
+                  right: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Invalid input data.
+          description: ''
+  /api/rights/{right_id}/formalize/:
+    post:
+      operationId: rights_formalize_create
+      description: |-
+        API برای رسمی‌سازی یک حق (مثلا برای قطعه‌ای که سند رسمی نداشته).
+        این فرآیند شبیه به "رسمی‌سازی حق" در سناریوی پروژه است.
+      parameters:
+      - in: path
+        name: right_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - rights
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                description: Right formalized successfully.
+                example:
+                  message: '...'
+                  right: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                description: Right not found.
+          description: ''
+components:
+  schemas:
+    ChangeLandUse:
+      type: object
+      description: سریالایزر برای تغییر کاربری یک قطعه
+      properties:
+        new_land_use:
+          type: string
+          maxLength: 50
+      required:
+      - new_land_use
+    RegisterParcel:
+      type: object
+      description: سریالایزر برای ثبت یک قطعه جدید به همراه مالک آن
+      properties:
+        geom:
+          type: string
+        land_use:
+          type: string
+          maxLength: 50
+        zone_id:
+          type: integer
+          nullable: true
+        user_id:
+          type: integer
+        right_type:
+          $ref: '#/components/schemas/RightTypeEnum'
+        registration_date:
+          type: string
+          format: date
+        document_ref:
+          type: string
+          maxLength: 100
+      required:
+      - geom
+      - right_type
+      - user_id
+    RightTypeEnum:
+      enum:
+      - 1
+      - 2
+      - 3
+      type: integer
+      description: |-
+        * `1` - مالکیت
+        * `2` - اجاره
+        * `3` - وقف
+    TransferOwnership:
+      type: object
+      description: سریالایزر برای انتقال مالکیت یک قطعه
+      properties:
+        new_user_id:
+          type: integer
+        document_ref:
+          type: string
+          maxLength: 100
+        registration_date:
+          type: string
+          format: date
+      required:
+      - new_user_id
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

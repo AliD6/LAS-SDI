@@ -3,14 +3,14 @@ from land_administration.models import Parcel, Valuation
 
 
 valuation_mapping = {
-    'id': 'id',
+    # 'id': 'id',
     'value': 'value',
     'name': 'zone_name',
     'geom': 'POLYGON',
 }
 
 parcel_mapping = {
-    'id': 'id',
+    # 'id': 'id',
     'zone': {'id': 'zone_id'},
     'land_use': 'landuse',
     'geom': 'POLYGON',
